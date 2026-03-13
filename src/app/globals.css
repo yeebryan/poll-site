@@ -1,6 +1,6 @@
 @import url('https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=DM+Mono:wght@400;500&display=swap');
 
-/* ── Design Tokens ────────────────────────────────────────────────── */
+/* ── Design Tokens ───────────────────────────────────────────────── */
 :root {
   --bg:         #0d0d0d;
   --surface:    #161616;
@@ -19,7 +19,7 @@
   --transition: 180ms ease;
 }
 
-/* ── Reset & Base ─────────────────────────────────────────────────── */
+/* ── Reset & Base ────────────────────────────────────────────────── */
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
 html { font-size: 16px; }
@@ -29,18 +29,65 @@ body {
   color: var(--text);
   font-family: var(--font-mono);
   min-height: 100vh;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Grain overlay */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='1'/%3E%3C/svg%3E");
+  opacity: 0.03;
+  pointer-events: none;
+  z-index: 100;
 }
 
 a { color: var(--accent); text-decoration: none; }
+a:visited { color: var(--accent); }
 
-/* ── Layout ───────────────────────────────────────────────────────── */
+/* ── Layout ──────────────────────────────────────────────────────── */
 .site-wrapper {
   max-width: 720px;
   margin: 0 auto;
-  padding: 3rem 1.5rem 6rem;
+  padding: 0;
+  min-height: 100dvh;
+  position: relative;
 }
 
-/* ── Site Header ─────────────────────────────────────────────────── */
+/* ── Mood App Header ─────────────────────────────────────────────── */
+.mood-header {
+  width: 100%;
+  padding: 1.4rem 1.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid #141414;
+}
+
+.mood-logo {
+  font-family: var(--font-serif);
+  font-size: 1.3rem;
+  font-style: italic;
+  color: var(--accent);
+  letter-spacing: -0.01em;
+}
+
+/* Receded — secondary nav, not competing with logo */
+.header-history {
+  font-size: 0.65rem;
+  color: #666;
+  letter-spacing: 0.04em;
+  text-decoration: none;
+  opacity: 0.6;
+  transition: opacity 0.2s;
+  font-family: var(--font-mono);
+  padding-right: 0.25rem; /* prevent right-edge clip */
+}
+
+.header-history:hover { opacity: 1; color: #999; }
+
+/* ── Site Header (history page) ──────────────────────────────────── */
 .site-header {
   display: flex;
   align-items: baseline;
@@ -65,19 +112,7 @@ a { color: var(--accent); text-decoration: none; }
   text-transform: uppercase;
 }
 
-/* ── Poll Wrapper ─────────────────────────────────────────────────── */
-.poll-wrapper {
-  display: flex;
-  flex-direction: column;
-  gap: 2.5rem;
-}
-
-.poll-loading {
-  display: flex;
-  justify-content: center;
-  padding: 4rem;
-}
-
+/* ── Spinner ─────────────────────────────────────────────────────── */
 .spinner {
   width: 2rem;
   height: 2rem;
@@ -89,301 +124,666 @@ a { color: var(--accent); text-decoration: none; }
 
 @keyframes spin { to { transform: rotate(360deg); } }
 
-/* ── Poll Header ─────────────────────────────────────────────────── */
-.poll-question {
+/* ── Mood App Wrapper ────────────────────────────────────────────── */
+/* min-height fills remaining space below header (100svh - 70px header).
+   position: relative so .confession-screen can anchor to it via inset: 0. */
+.mood-wrapper {
+  min-height: calc(100svh - 70px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem 1.5rem 4rem;
+  position: relative;
+}
+
+/* ── Face Buttons ────────────────────────────────────────────────── */
+.mood-buttons {
+  display: flex;
+  gap: clamp(2rem, 8vw, 5rem);
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  padding: 0 1rem;
+  position: relative;
+  overflow: visible;
+}
+
+.face-btn {
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  -webkit-tap-highlight-color: transparent;
+  transition: filter 0.2s ease;
+}
+
+.face-btn svg {
+  width: clamp(130px, 32vw, 200px);
+  height: clamp(130px, 32vw, 200px);
+  display: block;
+}
+
+.face-btn:first-child svg,
+.face-btn:last-child svg {
+  width: clamp(130px, 32vw, 200px);
+  height: clamp(130px, 32vw, 200px);
+}
+
+.face-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 8px;
+  border-radius: 50%;
+}
+
+.face-btn:disabled {
+  cursor: not-allowed;
+}
+
+/* ── Question Block ──────────────────────────────────────────────── */
+.mood-question-block {
+  text-align: center;
+  margin-top: clamp(1.2rem, 2.5vh, 2rem);
+}
+
+.mood-question {
+  font-family: var(--font-serif);
+  font-size: clamp(1.8rem, 5vw, 3rem);
+  font-style: italic;
+  font-weight: 400;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  color: var(--text);
+  margin-bottom: 0;
+}
+
+.mood-date    { display: none; }
+.history-link { display: none; }
+
+/* ── Mood Face (post-vote big face) ──────────────────────────────── */
+/* No sticky — was causing face to overlap text on scroll */
+.mood-face-wrapper {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-top: 0;
+}
+
+.mood-face-caption {
+  margin-top: 1rem;
+  font-size: 0.6rem;
+  color: #777;           /* bumped from #555 — legible against #0d0d0d */
+  letter-spacing: 0.1em;
+  text-align: center;
+}
+
+/* ── Confession Screen ───────────────────────────────────────────── */
+/* inset: 0 fills mood-wrapper (position: relative parent) exactly —
+   flex centering handles vertical alignment reliably on iOS Safari */
+.confession-screen {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem 0 4rem;
+}
+
+/* Ghost face above confession prompt */
+.confession-face {
+  margin-bottom: 2rem;
+}
+
+/* Bumped from 64px — gives the face presence in all that negative space */
+.confession-face svg {
+  width: 96px;
+  height: 96px;
+  display: block;
+}
+
+/* ── Confession Input ────────────────────────────────────────────── */
+/* padding lives here, not on .confession-screen */
+.confession-input-wrapper {
+  width: 100%;
+  max-width: 440px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 0 1.5rem;
+}
+
+.confession-prompt {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: clamp(1.3rem, 3.5vw, 1.8rem);
+  color: var(--text);
+  margin-bottom: 1.8rem;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+}
+
+.confession-input {
+  width: 100%;
+  background: none;
+  border: none;
+  border-bottom: 1px solid #333;
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 0.9rem;
+  padding: 0.6rem 0;
+  outline: none;
+  transition: border-color 0.3s;
+  caret-color: var(--accent);
+}
+
+.confession-input::placeholder { color: #444; }
+.confession-input:focus { border-color: #666; }
+
+/* Char count row — count left, min-length hint right */
+.confession-char-hint {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  margin-top: 0.75rem;
+}
+
+.confession-char-count {
+  font-size: 0.58rem;
+  color: #444;
+  letter-spacing: 0.08em;
+}
+
+/* Fades in when text is present but below minimum — gentle, not punishing */
+.confession-min-hint {
+  font-size: 0.58rem;
+  color: #555;
+  letter-spacing: 0.06em;
+  font-style: italic;
+  font-family: var(--font-serif);
+}
+
+.confession-actions {
+  display: flex;
+  gap: 0.8rem;
+  margin-top: 1.2rem;
+  width: 100%;
+}
+
+/* Default: muted — no valid text yet */
+.confession-submit-btn {
+  background: var(--surface);
+  color: var(--muted);
+  border: 1px solid var(--border);
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  letter-spacing: 0.1em;
+  text-transform: lowercase;
+  padding: 0.7rem 1.8rem;
+  border-radius: 20px;
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s, border-color 0.2s;
+  white-space: nowrap;
+}
+
+/* Active: valid text typed */
+.confession-submit-btn.has-text {
+  background: var(--text);
+  color: var(--bg);
+  border-color: var(--text);
+}
+
+.confession-submit-btn.has-text:hover:not(:disabled) {
+  opacity: 0.85;
+}
+
+.confession-submit-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.confession-skip-btn {
+  background: none;
+  border: 1px solid #333;
+  color: #555;
+  font-family: var(--font-mono);
+  font-size: 0.6rem;
+  letter-spacing: 0.06em;
+  text-transform: lowercase;
+  padding: 0.7rem 1.4rem;
+  border-radius: 20px;
+  cursor: pointer;
+  transition: all 0.2s;
+  white-space: nowrap;
+}
+
+.confession-skip-btn:hover:not(:disabled) { border-color: #666; color: #999; }
+
+.confession-skip-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+/* ── Post Vote ───────────────────────────────────────────────────── */
+.not-alone-main {
+  display: block;
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: clamp(2rem, 6vw, 3.2rem);
+  color: var(--accent);
+  letter-spacing: -0.02em;
+  line-height: 1;
+  margin-bottom: 0.8rem;
+  text-align: center;
+}
+
+/* Bumped from #555 — this is primary social proof, must be readable */
+.not-alone-sub {
+  display: block;
+  font-size: 0.65rem;
+  color: #888;
+  letter-spacing: 0.1em;
+  text-align: center;
+  line-height: 1.8;
+}
+
+.not-alone-sub span { color: #aaa; }
+
+/* ── Streak ──────────────────────────────────────────────────────── */
+/* Bumped from #444 — retention hook needs to be visible */
+.streak-line {
+  margin-top: 1rem;
+  font-size: 0.62rem;
+  color: #777;
+  letter-spacing: 0.08em;
+}
+
+/* ── Share button ────────────────────────────────────────────────── */
+.share-btn {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.06em;
+  color: var(--accent);
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  margin-top: 0.75rem;
+  opacity: 0.75;
+  transition: opacity 0.2s;
+  padding: 0;
+}
+
+.share-btn:hover { opacity: 1; }
+
+/* ── See More ────────────────────────────────────────────────────── */
+/* Bumped from #444 — this is your engagement CTA */
+.see-more-btn {
+  background: none;
+  border: none;
+  font-family: var(--font-mono);
+  font-size: 0.58rem;
+  color: #777;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 2.2rem;
+  transition: color 0.2s;
+}
+
+.see-more-btn:hover { color: #bbb; }
+
+.see-more-chevron {
+  display: inline-block;
+  transition: transform 0.3s ease;
+}
+
+.see-more-chevron.open { transform: rotate(180deg); }
+
+/* ── Details Panel ───────────────────────────────────────────────── */
+.details-panel {
+  width: 100%;
+  max-width: 480px;
+  overflow: hidden;
+  max-height: 0;
+  opacity: 0;
+  transition: max-height 0.5s ease, opacity 0.4s ease;
+}
+
+.details-panel.open {
+  max-height: 600px;
+  opacity: 1;
+}
+
+.details-inner {
+  padding: 2rem 1.5rem 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1.4rem;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+/* ── Slim Bars ───────────────────────────────────────────────────── */
+.bar-row {
+  display: grid;
+  grid-template-columns: 48px 1fr 36px;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.bar-label {
+  font-size: 0.6rem;
+  color: #888;
+  letter-spacing: 0.08em;
+}
+
+.bar-track {
+  height: 2px;
+  background: #1a1a1a;
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.bar-fill-happy {
+  height: 100%;
+  border-radius: 2px;
+  background: #4dff91;
+}
+
+.bar-fill-sad {
+  height: 100%;
+  border-radius: 2px;
+  background: #90A4C8;
+}
+
+.bar-pct {
+  font-size: 0.58rem;
+  color: #888;
+  text-align: right;
+}
+
+/* ── Confession Card (inside details) ───────────────────────────── */
+.confession-card {
+  border: 1px solid #1a1a1a;
+  border-radius: 10px;
+  padding: 1.2rem 1.4rem;
+}
+
+.confession-from {
+  font-size: 0.56rem;
+  color: #555;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  margin-bottom: 0.6rem;
+}
+
+.confession-card-text {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 0.95rem;
+  color: #888;
+  line-height: 1.65;
+}
+
+/* Contextual copy — brand voice */
+.details-contextual {
+  font-size: 0.95rem;
+  color: var(--text);
+  opacity: 0.6;
+  font-style: italic;
+  text-align: center;
+  letter-spacing: 0.02em;
+  margin-top: 1.5rem;
+  padding-bottom: 1rem;
+  font-family: var(--font-serif);
+}
+
+/* ── Error ───────────────────────────────────────────────────────── */
+.mood-error {
+  font-size: 0.65rem;
+  color: var(--error);
+  margin-top: 1rem;
+  letter-spacing: 0.06em;
+}
+
+/* ── Particles ───────────────────────────────────────────────────── */
+.particle-container {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  z-index: 10;
+}
+
+.particle {
+  position: absolute;
+  font-size: 1.6rem;
+  pointer-events: none;
+  user-select: none;
+  transform-origin: center;
+}
+
+/* ── History Page ────────────────────────────────────────────────── */
+.history-wrapper {
+  display: flex;
+  flex-direction: column;
+  gap: 2.5rem;
+  padding: 2rem 1.5rem 6rem;
+}
+
+.history-header {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.history-back {
+  font-size: 0.75rem;
+  color: var(--muted);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  transition: color var(--transition);
+}
+
+.history-back:hover { color: var(--accent); }
+
+.history-title {
   font-family: var(--font-serif);
   font-size: clamp(1.6rem, 4vw, 2.4rem);
   font-style: italic;
-  line-height: 1.2;
   letter-spacing: -0.02em;
   color: var(--text);
-  margin-bottom: 0.5rem;
 }
 
-.poll-meta {
+.history-subtitle {
   font-size: 0.75rem;
   color: var(--muted);
   letter-spacing: 0.08em;
 }
 
-/* ── Poll Options ─────────────────────────────────────────────────── */
-.poll-options {
-  list-style: none;
-  display: flex;
-  flex-direction: column;
+.history-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
   gap: 0.75rem;
 }
 
-.poll-option {
+.history-day {
   display: flex;
   flex-direction: column;
-  gap: 0.35rem;
-}
-
-.option-btn {
-  display: flex;
-  justify-content: space-between;
   align-items: center;
-  width: 100%;
-  padding: 0.9rem 1.2rem;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  color: var(--text);
-  font-family: var(--font-mono);
-  font-size: 0.9rem;
-  cursor: pointer;
-  transition: border-color var(--transition), background var(--transition);
-  text-align: left;
-}
-
-.option-btn:hover:not(:disabled) {
-  border-color: var(--accent);
-  background: #1d1f0a;
-}
-
-.option-btn:disabled { cursor: default; }
-
-.poll-option.my-vote .option-btn {
-  border-color: var(--accent);
-  color: var(--accent);
-}
-
-.option-label {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-}
-
-.my-vote-badge {
-  font-size: 0.65rem;
-  background: var(--accent);
-  color: #000;
-  padding: 0.1em 0.5em;
-  border-radius: 2px;
-  font-weight: 500;
-  letter-spacing: 0.05em;
-}
-
-.option-pct {
-  font-size: 0.85rem;
-  color: var(--muted);
-  min-width: 2.5rem;
-  text-align: right;
-}
-
-.progress-track {
-  height: 3px;
-  background: var(--border);
-  border-radius: 2px;
-  overflow: hidden;
-}
-
-.progress-bar {
-  height: 100%;
-  background: var(--muted);
-  border-radius: 2px;
-  transition: width 0.6s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.progress-bar.winner { background: var(--accent); }
-
-.option-count {
-  font-size: 0.7rem;
-  color: var(--muted);
-  padding-left: 1.2rem;
-}
-
-.poll-error {
-  font-size: 0.8rem;
-  color: var(--error);
-  padding: 0.6rem 1rem;
-  border: 1px solid var(--error);
-  border-radius: var(--radius);
-}
-
-/* ── Comments ─────────────────────────────────────────────────────── */
-.comments-section {
-  display: flex;
-  flex-direction: column;
-  gap: 1.5rem;
-  padding-top: 2rem;
-  border-top: 1px solid var(--border);
-}
-
-.comments-heading {
-  font-family: var(--font-mono);
-  font-size: 0.7rem;
-  letter-spacing: 0.15em;
-  text-transform: uppercase;
-  color: var(--muted);
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-}
-
-.comments-count {
-  background: var(--border);
-  color: var(--text);
-  font-size: 0.65rem;
-  padding: 0.1em 0.5em;
-  border-radius: 2px;
-}
-
-/* ── Comment Form ─────────────────────────────────────────────────── */
-.comment-form {
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-  padding: 1.5rem;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-}
-
-.form-field {
-  display: flex;
-  flex-direction: column;
   gap: 0.4rem;
-  position: relative;
-}
-
-.form-label {
-  font-size: 0.65rem;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--muted);
-}
-
-.form-input,
-.form-textarea {
-  background: var(--bg);
+  padding: 1rem 0.5rem;
+  background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  color: var(--text);
-  font-family: var(--font-mono);
-  font-size: 0.85rem;
-  padding: 0.7rem 0.9rem;
-  transition: border-color var(--transition);
-  resize: vertical;
+  text-align: center;
 }
 
-.form-input:focus,
-.form-textarea:focus {
-  outline: none;
-  border-color: var(--accent);
-}
+.history-day.empty { opacity: 0.4; }
 
-.char-count {
-  position: absolute;
-  bottom: 0.5rem;
-  right: 0.75rem;
+.history-day-date {
   font-size: 0.65rem;
   color: var(--muted);
-  pointer-events: none;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }
 
-.form-error  { font-size: 0.8rem; color: var(--error); }
-.form-success { font-size: 0.8rem; color: var(--success); }
+.history-day-emoji {
+  font-size: 1.8rem;
+  line-height: 1;
+}
 
-.submit-btn {
-  align-self: flex-start;
-  padding: 0.65rem 1.4rem;
-  background: var(--accent);
-  color: #000;
+.history-day-pct {
+  font-size: 0.9rem;
   font-family: var(--font-mono);
-  font-size: 0.8rem;
+  color: var(--text);
   font-weight: 500;
+}
+
+.history-day-total {
+  font-size: 0.6rem;
+  color: var(--muted);
   letter-spacing: 0.05em;
-  border: none;
-  border-radius: var(--radius);
-  cursor: pointer;
-  transition: background var(--transition), transform var(--transition);
 }
 
-.submit-btn:hover:not(:disabled) {
-  background: var(--accent-dim);
-  transform: translateY(-1px);
+.history-day-empty {
+  font-size: 1.2rem;
+  color: var(--border);
 }
 
-.submit-btn:disabled {
-  opacity: 0.35;
-  cursor: not-allowed;
-}
-
-/* ── Comment List ─────────────────────────────────────────────────── */
-.comment-list {
-  list-style: none;
+/* ── History — stat strip ────────────────────────────────────────── */
+.history-stat {
   display: flex;
   flex-direction: column;
-  gap: 1rem;
+  gap: 0.25rem;
 }
 
-.comment-loading,
-.comment-empty {
-  font-size: 0.8rem;
-  color: var(--muted);
-  padding: 1rem 0;
-}
-
-.comment-item {
-  padding: 1rem 1.2rem;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--surface);
-  animation: slideIn 0.25s ease;
-}
-
-@keyframes slideIn {
-  from { opacity: 0; transform: translateY(6px); }
-  to   { opacity: 1; transform: translateY(0); }
-}
-
-.comment-meta {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-  margin-bottom: 0.5rem;
-}
-
-.comment-author {
-  font-size: 0.8rem;
+.history-stat-value {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 1.8rem;
   color: var(--accent);
-  font-weight: 500;
+  letter-spacing: -0.02em;
+  line-height: 1;
 }
 
-.comment-time {
-  font-size: 0.7rem;
+.history-stat-label {
+  font-size: 0.58rem;
   color: var(--muted);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
 }
 
-.flag-btn {
-  margin-left: auto;
-  background: none;
-  border: none;
-  color: var(--muted);
-  font-size: 0.75rem;
-  cursor: pointer;
-  padding: 0.2rem;
-  opacity: 0.4;
-  transition: opacity var(--transition), color var(--transition);
+/* ── History — today highlight ───────────────────────────────────── */
+.history-day.today {
+  border-color: #333;
+  background: #111;
 }
 
-.flag-btn:hover {
-  opacity: 1;
-  color: var(--error);
-}
-
-.comment-content {
-  font-size: 0.875rem;
-  line-height: 1.6;
-  color: var(--text);
-  white-space: pre-wrap;
-  word-break: break-word;
-}
-
-/* ── Responsive ───────────────────────────────────────────────────── */
+/* ── Responsive ──────────────────────────────────────────────────── */
 @media (max-width: 480px) {
-  .site-wrapper { padding: 2rem 1rem 4rem; }
-  .comment-form { padding: 1rem; }
+  .mood-buttons {
+    gap: clamp(1.5rem, 6vw, 3rem);
+  }
+
+  .face-btn svg,
+  .face-btn:first-child svg,
+  .face-btn:last-child svg {
+    width: clamp(130px, 38vw, 170px);
+    height: clamp(130px, 38vw, 170px);
+  }
+
+  .mood-face-wrapper svg {
+    width: clamp(160px, 52vw, 210px);
+    height: clamp(160px, 52vw, 210px);
+  }
+
+  .not-alone-main {
+    font-size: clamp(1.8rem, 7vw, 2.6rem);
+  }
+}
+
+/* ── Desktop / Large screen ──────────────────────────────────────── */
+@media (min-width: 1024px) {
+
+  /* Wider column — content doesn't look lost on 1440px+ screens */
+  .site-wrapper {
+    max-width: 860px;
+  }
+
+  /* Face size is deliberately kept moderate (200px) — NOT 260px.
+     The tap animation uses a fixed x: +80 / -80 offset to slide the
+     selected face to centre. This offset was calibrated for ~150px
+     faces. Increasing face size pushes the resting positions further
+     from centre, so the offset undershoots. At 200px faces with a
+     tight 1.5rem gap, the selected face lands ≈30px from true centre
+     — imperceptible at animation speed. Going to 260px produces a
+     ~114px error that is clearly visible. */
+  .face-btn svg,
+  .face-btn:first-child svg,
+  .face-btn:last-child svg {
+    width: 200px;
+    height: 200px;
+  }
+
+  /* Tight gap keeps the faces close to centre so the fixed x offset works */
+  .mood-buttons {
+    gap: 1.5rem;
+  }
+
+  /* Bigger question headline */
+  .mood-question {
+    font-size: 3.2rem;
+  }
+
+  /* Post-vote face — can be larger since it's standalone and not animated sideways */
+  .mood-face-wrapper svg {
+    width: 260px;
+    height: 260px;
+  }
+
+  /* "You are not alone." deserves real presence on desktop */
+  .not-alone-main {
+    font-size: 3.6rem;
+  }
+
+  /* Confession miniface */
+  .confession-face svg {
+    width: 112px;
+    height: 112px;
+  }
+
+  /* Confession prompt */
+  .confession-prompt {
+    font-size: 2rem;
+  }
+
+  /* Confession input wrapper can breathe more */
+  .confession-input-wrapper {
+    max-width: 520px;
+  }
+
+  /* Details panel to match wider column */
+  .details-panel {
+    max-width: 560px;
+  }
+}
+
+/* ── Reduced Motion ──────────────────────────────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
 }

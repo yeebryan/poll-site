@@ -8,8 +8,7 @@
  * @module
  */
 
-import type * as comments from "../comments.js";
-import type * as polls from "../polls.js";
+import type * as moods from "../moods.js";
 
 import type {
   ApiFromModules,
@@ -18,8 +17,7 @@ import type {
 } from "convex/server";
 
 declare const fullApi: ApiFromModules<{
-  comments: typeof comments;
-  polls: typeof polls;
+  moods: typeof moods;
 }>;
 
 /**

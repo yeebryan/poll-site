@@ -2,33 +2,21 @@ import { defineSchema, defineTable } from "convex/server";
 import { v } from "convex/values";
 
 export default defineSchema({
-  polls: defineTable({
-    question: v.string(),
-    options: v.array(v.string()),
-    createdAt: v.number(),
-    endsAt: v.optional(v.number()),
-    isActive: v.boolean(),
-  }),
-
-  votes: defineTable({
-    pollId: v.id("polls"),
-    optionIndex: v.number(),
-    // We store a fingerprint (hashed IP + userAgent) instead of raw IP
+  moods: defineTable({
+    mood: v.union(v.literal("happy"), v.literal("sad")),
     voterFingerprint: v.string(),
+    date: v.string(),
     createdAt: v.number(),
+    confession: v.optional(v.string()),
   })
-    .index("by_poll", ["pollId"])
-    .index("by_fingerprint_and_poll", ["voterFingerprint", "pollId"]),
+    .index("by_date", ["date"])
+    .index("by_fingerprint_and_date", ["voterFingerprint", "date"]),
 
-  comments: defineTable({
-    pollId: v.id("polls"),
-    displayName: v.string(),   // visitor-provided nickname
-    content: v.string(),
-    // Store hashed fingerprint for rate limiting, not raw IP
-    authorFingerprint: v.string(),
-    createdAt: v.number(),
-    isFlagged: v.boolean(),
+  dailySummary: defineTable({
+    date: v.string(),
+    happyCount: v.number(),
+    sadCount: v.number(),
+    totalCount: v.number(),
   })
-    .index("by_poll", ["pollId"])
-    .index("by_fingerprint", ["authorFingerprint"]),
+    .index("by_date", ["date"]),
 });
